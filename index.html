@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday AKKII 💙</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        /* --- FULLSCREEN SLIDESHOW STYLES --- */
+        .slideshow-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease;
+        }
+
+        .slideshow-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .slideshow-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .slideshow-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+
+        .slideshow-image.active {
+            opacity: 1;
+        }
+
+        .slideshow-progress {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 10001;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .progress-dot.active {
+            background: #fff;
+            transform: scale(1.3);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+        }
+
+        .slideshow-skip {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            padding: 10px 25px;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            cursor: pointer;
+            z-index: 10001;
+            font-family: 'Montserrat', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .slideshow-skip:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* --- GLOBAL STYLES --- */
+        :root {
+            --bg-color: #050505;
+            --accent-blue: #4facfe;
+            --accent-purple: #a18cd1;
+            --text-color: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden; /* Scroll handled by container */
+        }
+
+        /* --- SCROLL SNAP LAYOUT --- */
+        .scroll-container {
+            height: 100vh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        section {
+            height: 100vh;
+            width: 100%;
+            scroll-snap-align: start;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        h1, h2, h3 { font-family: 'Playfair Display', serif; }
+        
+        button {
+            border: none;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* --- SECTION 1: INTRO --- */
+        #intro {
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+            flex-direction: column;
+            z-index: 50;
+            overflow: hidden;
+        }
+
+        /* Floating Images Container */
+        .floating-images {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .floating-img {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5), 0 0 20px rgba(161, 140, 209, 0.3);
+            opacity: 0.85;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        /* Image 1 - Top Left - Slide in from left + rotate */
+        .floating-img:nth-child(1) {
+            top: 8%;
+            left: 5%;
+            animation: slideInLeft 1.5s ease-out forwards, floatRotate1 8s ease-in-out 1.5s infinite;
+        }
+
+        /* Image 2 - Top Right - Fall from top */
+        .floating-img:nth-child(2) {
+            top: 12%;
+            right: 8%;
+            animation: fallDown 1.2s ease-out forwards, floatBounce 6s ease-in-out 1.2s infinite;
+        }
+
+        /* Image 3 - Middle Left - Slide in from left + float */
+        .floating-img:nth-child(3) {
+            top: 40%;
+            left: 3%;
+            animation: slideInLeft 1.8s ease-out forwards, floatUpDown 7s ease-in-out 1.8s infinite;
+        }
+
+        /* Image 4 - Middle Right - Slide in from right + spin */
+        .floating-img:nth-child(4) {
+            top: 35%;
+            right: 5%;
+            animation: slideInRight 1.6s ease-out forwards, floatSpin 10s linear 1.6s infinite;
+        }
+
+        /* Image 5 - Bottom Left - Rise from bottom */
+        .floating-img:nth-child(5) {
+            bottom: 15%;
+            left: 8%;
+            animation: riseUp 1.4s ease-out forwards, floatDiagonal 9s ease-in-out 1.4s infinite;
+        }
+
+        /* Image 6 - Bottom Right - Fall + rotate */
+        .floating-img:nth-child(6) {
+            bottom: 10%;
+            right: 6%;
+            animation: fallRotate 1.7s ease-out forwards, floatRotate2 7s ease-in-out 1.7s infinite;
+        }
+
+        /* Entry Animations */
+        @keyframes slideInLeft {
+            0% { transform: translateX(-200px) rotate(-30deg); opacity: 0; }
+            100% { transform: translateX(0) rotate(0deg); opacity: 0.85; }
+        }
+
+        @keyframes slideInRight {
+            0% { transform: translateX(200px) rotate(30deg); opacity: 0; }
+            100% { transform: translateX(0) rotate(0deg); opacity: 0.85; }
+        }
+
+        @keyframes fallDown {
+            0% { transform: translateY(-300px) rotate(-20deg); opacity: 0; }
+            60% { transform: translateY(20px) rotate(5deg); opacity: 0.85; }
+            100% { transform: translateY(0) rotate(0deg); opacity: 0.85; }
+        }
+
+        @keyframes riseUp {
+            0% { transform: translateY(200px) scale(0.5); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 0.85; }
+        }
+
+        @keyframes fallRotate {
+            0% { transform: translateY(-250px) rotate(180deg); opacity: 0; }
+            100% { transform: translateY(0) rotate(0deg); opacity: 0.85; }
+        }
+
+        /* Continuous Float Animations */
+        @keyframes floatRotate1 {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+
+        @keyframes floatRotate2 {
+            0%, 100% { transform: translateY(0) rotate(5deg); }
+            50% { transform: translateY(-20px) rotate(-5deg); }
+        }
+
+        @keyframes floatBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-25px) scale(1.05); }
+        }
+
+        @keyframes floatUpDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes floatSpin {
+            0% { transform: rotate(0deg) translateY(0); }
+            25% { transform: rotate(5deg) translateY(-10px); }
+            50% { transform: rotate(0deg) translateY(-15px); }
+            75% { transform: rotate(-5deg) translateY(-10px); }
+            100% { transform: rotate(0deg) translateY(0); }
+        }
+
+        @keyframes floatDiagonal {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(10px, -15px) rotate(3deg); }
+            50% { transform: translate(0, -25px) rotate(0deg); }
+            75% { transform: translate(-10px, -15px) rotate(-3deg); }
+        }
+
+        .intro-content {
+            text-align: center;
+            opacity: 0; 
+            transform: translateY(20px);
+            transition: opacity 2s ease, transform 2s ease;
+        }
+
+        .intro-title {
+            font-size: 5rem;
+            background: linear-gradient(to right, #fff, #a18cd1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .intro-subtitle {
+            font-size: 1.2rem;
+            letter-spacing: 4px;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 3rem;
+            text-transform: uppercase;
+        }
+
+        .start-btn {
+            padding: 15px 50px;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 50px;
+            transition: all 0.4s ease;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .start-btn:hover {
+            background: white;
+            color: black;
+            box-shadow: 0 0 30px rgba(255,255,255,0.3);
+        }
+
+        /* --- SECTION 2: PRESS & HOLD --- */
+        #touch-section {
+            background: #000;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        canvas#particleCanvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+        }
+
+        .touch-content {
+            position: relative;
+            z-index: 5;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .instruction {
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 2rem;
+            transition: opacity 0.5s;
+        }
+
+        .birthday-message {
+            font-size: 3.5rem;
+            line-height: 1.2;
+            opacity: 0.2;
+            transform: scale(0.9);
+            transition: transform 0.1s ease-out; /* Fast response for interaction */
+            text-shadow: 0 0 0px rgba(79, 172, 254, 0);
+        }
+
+        .highlight {
+            display: block;
+            font-size: 5rem;
+            color: #4facfe;
+        }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.8rem;
+            opacity: 0.5;
+            animation: bounce 2s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-10px);}
+            60% {transform: translateY(-5px);}
+        }
+
+        /* --- SECTION 3: MAGIC (CAMERA) --- */
+        #magic-section {
+            background: #000;
+        }
+
+        #three-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+        }
+
+        #webcam-feed {
+            position: absolute;
+            bottom: 20px; right: 20px;
+            width: 160px; height: 120px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.2);
+            opacity: 0.6;
+            transform: scaleX(-1);
+            z-index: 10;
+            display: none; /* Hidden until active */
+        }
+
+        .magic-ui {
+            position: absolute;
+            top: 40px; left: 40px;
+            z-index: 10;
+            pointer-events: none;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .gesture-hint {
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .gesture-hint.active {
+            color: #ff9a9e;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255,154,158,0.5);
+            transform: translateX(10px);
+        }
+
+        /* Final Message Overlay */
+        .final-wish {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.6);
+            text-align: center;
+            z-index: 20;
+            opacity: 0;
+            transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            width: 92%;
+            max-width: 680px;
+        }
+
+        .final-wish.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        .final-wish.active .akila-image {
+            width: 320px;
+            height: 320px;
+            border: 5px solid rgba(255, 200, 230, 0.6);
+            box-shadow: 0 0 60px rgba(251, 194, 235, 0.8), 0 0 120px rgba(166, 193, 238, 0.5);
+            animation: akilaFloat 3s ease-in-out infinite, akilaBigEntry 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .final-wish.active .akila-glow {
+            width: 400px;
+            height: 400px;
+        }
+
+        @keyframes akilaBigEntry {
+            0% { transform: scale(0.3) rotate(-20deg); opacity: 0; }
+            60% { transform: scale(1.1) rotate(5deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .final-wish.active h2 {
+            font-size: 3rem;
+            animation: shimmerText 2s linear infinite, popIn 0.6s ease 0.3s both;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .final-wish.active .wish-hearts {
+            font-size: 2.2rem;
+            animation: heartBeat 0.7s ease-in-out infinite;
+        }
+
+        .wish-banner {
+            display: none;
+            margin-top: 12px;
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            animation: bannerPulse 1.2s ease-in-out infinite;
+        }
+
+        .final-wish.active .wish-banner {
+            display: block;
+        }
+
+        @keyframes bannerPulse {
+            0%, 100% { opacity: 0.7; letter-spacing: 3px; }
+            50% { opacity: 1; letter-spacing: 5px; }
+        }
+
+        .akila-image-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .akila-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle,
+                rgba(251, 194, 235, 0.4) 0%,
+                rgba(166, 193, 238, 0.3) 40%,
+                transparent 70%);
+            filter: blur(15px);
+            animation: akilaGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes akilaGlow {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+        }
+
+        .akila-image {
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 4px solid rgba(255,255,255,0.3);
+            box-shadow: 0 0 40px rgba(251, 194, 235, 0.5);
+            transition: width 0.6s ease, height 0.6s ease, box-shadow 0.6s ease, border 0.6s ease;
+            animation: akilaFloat 3s ease-in-out infinite, akilaEntry 1s ease-out;
+        }
+
+        @keyframes akilaFloat {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-15px) rotate(2deg); }
+        }
+
+        @keyframes akilaEntry {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .final-wish h2 {
+            font-size: 2.5rem;
+            background: linear-gradient(to right, #fbc2eb, #a6c1ee, #fbc2eb);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.8rem;
+            animation: shimmerText 3s linear infinite;
+        }
+
+        @keyframes shimmerText {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .final-wish p {
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 10px;
+        }
+
+        .final-wish .wish-hearts {
+            font-size: 1.5rem;
+            animation: heartBeat 1s ease-in-out infinite;
+        }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .loader {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            z-index: 20;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0%{opacity:0.4;} 50%{opacity:1;} 100%{opacity:0.4;} }
+
+        /* Back Button */
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 25px;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 30px;
+            z-index: 1000;
+            font-family: 'Montserrat', sans-serif;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            pointer-events: auto;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.5);
+            transform: translateX(-5px);
+        }
+
+        .back-btn::before {
+            content: '←';
+            margin-right: 8px;
+        }
+
+        /* --- SHIVA BLESSING OVERLAY --- */
+        .shiva-blessing {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+            pointer-events: none;
+            opacity: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shiva-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shiva-aura {
+            position: absolute;
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            background: radial-gradient(circle, 
+                rgba(255, 215, 0, 0.3) 0%, 
+                rgba(255, 165, 0, 0.2) 30%, 
+                rgba(138, 43, 226, 0.15) 60%, 
+                transparent 70%);
+            filter: blur(20px);
+            animation: auraGlow 3s ease-in-out infinite;
+        }
+
+        .shiva-aura-inner {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, 
+                rgba(255, 255, 255, 0.2) 0%, 
+                rgba(255, 215, 0, 0.15) 40%, 
+                transparent 60%);
+            filter: blur(10px);
+            animation: auraGlow 2s ease-in-out infinite reverse;
+        }
+
+        @keyframes auraGlow {
+            0%, 100% { 
+                transform: scale(1); 
+                opacity: 0.8; 
+            }
+            50% { 
+                transform: scale(1.15); 
+                opacity: 1; 
+            }
+        }
+
+        .shiva-image {
+            width: 220px;
+            height: 220px;
+            object-fit: contain;
+            border-radius: 50%;
+            position: relative;
+            z-index: 2;
+            filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.6));
+            animation: divineFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes divineFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.02); }
+        }
+
+        .blessing-text {
+            margin-top: 30px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .blessing-text.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .blessing-text p {
+            font-size: 1.3rem;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            letter-spacing: 1px;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #ffd700 0%, #fff 50%, #ffd700 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.5));
+            max-width: 400px;
+        }
+
+        .om-symbol {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            display: block;
+            animation: omGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes omGlow {
+            0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.8)); }
+            50% { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 1)); }
+        }
+
+        /* Divine particles layer */
+        .divine-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .intro-title { font-size: 2.5rem; }
+            .intro-subtitle { font-size: 0.9rem; letter-spacing: 2px; margin-bottom: 2rem; }
+            .start-btn { padding: 12px 35px; font-size: 0.9rem; }
+            .birthday-message { font-size: 1.8rem; }
+            .highlight { font-size: 2.5rem; }
+            .instruction { font-size: 0.75rem; letter-spacing: 2px; }
+            
+            .final-wish h2 { font-size: 1.8rem; }
+            .final-wish p { font-size: 1rem; }
+            .akila-image { width: 130px; height: 130px; }
+            .akila-glow { width: 160px; height: 160px; }
+            
+            .magic-ui { 
+                top: auto;
+                bottom: 80px;
+                left: 10px;
+                right: 10px;
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 5px;
+            }
+            .gesture-hint { 
+                font-size: 0.7rem; 
+                margin: 2px 5px;
+                white-space: nowrap;
+            }
+            .gesture-hint.active {
+                transform: scale(1.1);
+            }
+            
+            #webcam-feed { 
+                width: 80px; 
+                height: 60px; 
+                bottom: 10px;
+                right: 10px;
+            }
+            
+            .shiva-image { width: 140px; height: 140px; }
+            .shiva-aura { width: 200px; height: 200px; }
+            .shiva-aura-inner { width: 170px; height: 170px; }
+            .blessing-text p { font-size: 0.95rem; max-width: 280px; }
+            .blessing-text { margin-top: 20px; }
+            .om-symbol { font-size: 1.5rem; }
+            
+            .back-btn {
+                padding: 8px 18px;
+                font-size: 0.75rem;
+                top: 15px;
+                left: 15px;
+            }
+            
+            .scroll-hint { font-size: 0.7rem; bottom: 20px; }
+            
+            /* Floating images mobile */
+            .floating-img {
+                width: 60px;
+                height: 60px;
+                border-radius: 8px;
+            }
+            .floating-img:nth-child(1) { top: 3%; left: 2%; }
+            .floating-img:nth-child(2) { top: 5%; right: 2%; }
+            .floating-img:nth-child(3) { top: 30%; left: 1%; }
+            .floating-img:nth-child(4) { top: 28%; right: 1%; }
+            .floating-img:nth-child(5) { bottom: 22%; left: 2%; }
+            .floating-img:nth-child(6) { bottom: 18%; right: 2%; }
+        }
+        
+        /* Extra small devices */
+        @media (max-width: 380px) {
+            .intro-title { font-size: 2rem; }
+            .intro-subtitle { font-size: 0.8rem; }
+            .highlight { font-size: 2rem; }
+            .birthday-message { font-size: 1.5rem; }
+            .start-btn { padding: 10px 25px; font-size: 0.8rem; }
+            .final-wish h2 { font-size: 1.5rem; }
+            .akila-image { width: 110px; height: 110px; }
+            .shiva-image { width: 120px; height: 120px; }
+            .floating-img { width: 50px; height: 50px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fullscreen Slideshow Overlay -->
+    <div class="slideshow-overlay" id="slideshowOverlay">
+        <div class="slideshow-container">
+            <img src="1.jpeg" alt="Memory 1" class="slideshow-image active">
+            <img src="2.jpeg" alt="Memory 2" class="slideshow-image">
+            <img src="3.jpeg" alt="Memory 3" class="slideshow-image">
+            <img src="4.jpeg" alt="Memory 4" class="slideshow-image">
+            <img src="5.jpeg" alt="Memory 5" class="slideshow-image">
+            <img src="6.jpeg" alt="Memory 6" class="slideshow-image">
+        </div>
+        <div class="slideshow-progress">
+            <div class="progress-dot active"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+        </div>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="ambient.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="scroll-container" id="main-scroller">
+        
+        <section id="intro">
+            <!-- Floating Animated Images -->
+            <div class="floating-images">
+                <img src="1.jpeg" alt="Memory 1" class="floating-img">
+                <img src="2.jpeg" alt="Memory 2" class="floating-img">
+                <img src="3.jpeg" alt="Memory 3" class="floating-img">
+                <img src="4.jpeg" alt="Memory 4" class="floating-img">
+                <img src="5.jpeg" alt="Memory 5" class="floating-img">
+                <img src="6.jpeg" alt="Memory 6" class="floating-img">
+            </div>
+            
+            <div class="intro-content">
+                <h1 class="intro-title">For AKKII</h1>
+                <p class="intro-subtitle">A Digital Celebration</p>
+                <button class="start-btn" onclick="startExperience()">Begin Journey</button>
+                <button class="start-btn" style="margin-top: 15px; background: linear-gradient(135deg, #a18cd1 0%, #4facfe 100%); border: none;" onclick="goToMagic()">✨ Interactive Gestures</button>
+            </div>
+        </section>
+
+        <section id="touch-section">
+            <button class="back-btn" onclick="goToIntro()">Back</button>
+            <canvas id="particleCanvas"></canvas>
+            <canvas id="divineCanvas" class="divine-particles"></canvas>
+            
+            <!-- Shiva Blessing Overlay -->
+            <div class="shiva-blessing" id="shiva-blessing">
+                <div class="shiva-container">
+                    <div class="shiva-aura"></div>
+                    <div class="shiva-aura-inner"></div>
+                    <img src="lord7.jpg" 
+                         alt="Lord Shiva" 
+                         class="shiva-image">
+                </div>
+                <div class="blessing-text" id="blessing-text">
+                    <span class="om-symbol">🙏</span>
+                    <p>May Lord Shiva bless you with peace, strength, and eternal happiness 💙</p>
+                </div>
+            </div>
+            
+            <div class="touch-content">
+                <p class="instruction">Press & Hold Screen</p>
+                <h1 class="birthday-text birthday-message">
+                    Happy Birthday<br>
+                    <span class="highlight">AKHILA 💙</span>
+                </h1>
+            </div>
+
+            <div class="scroll-hint">Scroll down for Magic</div>
+        </section>
+
+        <section id="magic-section">
+            <button class="back-btn" onclick="goToTouch()">Back</button>
+            <div id="three-container"></div>
+            
+            <video id="webcam-feed" autoplay playsinline muted></video>
+            
+            <div class="loader" id="magic-loader">Summoning Magic...<br><span style="font-size:0.8rem">Allow Camera Access</span></div>
+
+            <div class="magic-ui" id="gesture-ui" style="opacity: 0;">
+                <div class="gesture-hint" id="g-0">✊ Fist: Love</div>
+                <div class="gesture-hint" id="g-1">☝️ 1 Finger: Bloom</div>
+                <div class="gesture-hint" id="g-2">✌️ 2 Fingers: Flowers</div>
+                <div class="gesture-hint" id="g-3">🤟 3 Fingers: Galaxy</div>
+                <div class="gesture-hint" id="g-4">🖖 4 Fingers: Birthday Wish</div>
+            </div>
+
+            <div class="final-wish" id="final-wish-overlay">
+                <div class="akila-image-container">
+                    <div class="akila-glow"></div>
+                    <img src="akila.jpeg" alt="AKHILA" class="akila-image">
+                </div>
+                <h2>Happy Birthday AKHILA 🎉</h2>
+                <p>Wishing you endless joy, love & beautiful moments!</p>
+                <p>May all your dreams come true ✨</p>
+                <span class="wish-hearts">💖💙💜</span>
+                <p class="wish-banner">🎂 Happy Birthday AKHILA 🎂</p>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- FULLSCREEN SLIDESHOW ---
+        const slideshowOverlay = document.getElementById('slideshowOverlay');
+        const slideshowImages = document.querySelectorAll('.slideshow-image');
+        const progressDots = document.querySelectorAll('.progress-dot');
+        let currentSlide = 0;
+        let slideshowInterval;
+        const slideDuration = 800; // 0.5 seconds per slide
+
+        function startSlideshow() {
+            slideshowInterval = setInterval(() => {
+                nextSlide();
+            }, slideDuration);
+        }
+
+        function nextSlide() {
+            // Remove active class from current slide and dot
+            slideshowImages[currentSlide].classList.remove('active');
+            progressDots[currentSlide].classList.remove('active');
+            
+            // Move to next slide
+            currentSlide++;
+            
+            // If we've shown all slides, end the slideshow
+            if (currentSlide >= slideshowImages.length) {
+                endSlideshow();
+                return;
+            }
+            
+            // Add active class to new slide and dot
+            slideshowImages[currentSlide].classList.add('active');
+            progressDots[currentSlide].classList.add('active');
+        }
+
+        function endSlideshow() {
+            clearInterval(slideshowInterval);
+            slideshowOverlay.classList.add('hidden');
+            // Remove overlay after transition
+            setTimeout(() => {
+                slideshowOverlay.style.display = 'none';
+            }, 1000);
+        }
+
+        function skipSlideshow() {
+            clearInterval(slideshowInterval);
+            endSlideshow();
+        }
+
+        // Start slideshow when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            startSlideshow();
+        });
+
+        // --- CORE NAVIGATION ---
+        const scroller = document.getElementById('main-scroller');
+        const sections = document.querySelectorAll('section');
+        const music = document.getElementById('bg-music');
+        let currentSectionIndex = 0;
+
+        // Intro Animation
+        window.onload = () => {
+            document.querySelector('.intro-content').style.opacity = '1';
+            document.querySelector('.intro-content').style.transform = 'translateY(0)';
+        };
+
+        function startExperience() {
+            // Try to play audio
+            music.volume = 0.5;
+            music.play().catch(() => console.log('Audio file missing or autoplay blocked'));
+            
+            // Scroll to next section
+            scroller.scrollTo({
+                top: window.innerHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        function goToMagic() {
+            // Try to play audio
+            music.volume = 0.5;
+            music.play().catch(() => console.log('Audio file missing or autoplay blocked'));
+            
+            // Scroll directly to magic section (interactive gestures)
+            scroller.scrollTo({
+                top: window.innerHeight * 2,
+                behavior: 'smooth'
+            });
+        }
+
+        function goToIntro() {
+            // Scroll back to intro section
+            scroller.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        function goToTouch() {
+            // Scroll back to touch section
+            scroller.scrollTo({
+                top: window.innerHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        // Observer to manage resources (Turn off camera/canvas when not visible)
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    if (entry.target.id === 'intro') {
+                        pauseParticles();
+                        pauseMagic();
+                    } else if (entry.target.id === 'touch-section') {
+                        startParticles();
+                        pauseMagic();
+                    } else if (entry.target.id === 'magic-section') {
+                        pauseParticles();
+                        startMagic();
+                    }
+                }
+            });
+        }, { threshold: 0.5 });
+
+        sections.forEach(s => observer.observe(s));
+
+
+        // --- MODULE 1: PARTICLE SYSTEM (Press & Hold) ---
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        const divineCanvas = document.getElementById('divineCanvas');
+        const divineCtx = divineCanvas.getContext('2d');
+        const touchText = document.querySelector('.birthday-text');
+        const instruction = document.querySelector('.instruction');
+        const shivaBlessing = document.getElementById('shiva-blessing');
+        const blessingText = document.getElementById('blessing-text');
+        
+        let width, height;
+        let particles = [];
+        let divineParticles = [];
+        let isPressed = false;
+        let energy = 0; // 0 to 1
+        let particleAnimId;
+        let isParticleRunning = false;
+
+        function resizeParticles() {
+            width = canvas.width = divineCanvas.width = window.innerWidth;
+            height = canvas.height = divineCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeParticles);
+
+        // Main particles rushing to center
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                // Spawn randomly
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                // Push to edges initially
+                if (Math.random() < 0.5) this.x = Math.random() < 0.5 ? -10 : width + 10;
+                else this.y = Math.random() < 0.5 ? -10 : height + 10;
+                
+                this.size = Math.random() * 2 + 1;
+                this.baseSpeed = Math.random() * 2 + 0.5;
+                // Angle towards center
+                this.angle = Math.atan2((height/2) - this.y, (width/2) - this.x);
+            }
+            update() {
+                const cx = width / 2;
+                const cy = height / 2;
+                const dist = Math.hypot(cx - this.x, cy - this.y);
+                const speed = this.baseSpeed + (energy * 20); // Fast rush
+                
+                // Move
+                this.x += Math.cos(this.angle) * speed;
+                this.y += Math.sin(this.angle) * speed;
+
+                // Visuals based on energy
+                this.currentSize = this.size + (energy * 3);
+
+                // Reset if near center
+                if (dist < 30 || this.x < -50 || this.x > width+50 || this.y < -50 || this.y > height+50) {
+                    this.reset();
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.currentSize, 0, Math.PI * 2);
+                // Color shifts from blue to golden as energy increases
+                const hue = 200 + (energy * 40); // Blue to purple-ish
+                const saturation = 100 - (energy * 30); // Becomes more golden
+                ctx.fillStyle = `hsla(${hue}, ${saturation}%, 70%, ${0.5 + energy * 0.5})`;
+                ctx.fill();
+            }
+        }
+
+        // Divine golden particles floating around Shiva
+        class DivineParticle {
+            constructor() { this.reset(); }
+            reset() {
+                const cx = width / 2;
+                const cy = height / 2;
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 80 + Math.random() * 120;
+                
+                this.x = cx + Math.cos(angle) * radius;
+                this.y = cy + Math.sin(angle) * radius;
+                this.originX = this.x;
+                this.originY = this.y;
+                this.size = Math.random() * 3 + 1;
+                this.speed = 0.5 + Math.random() * 1;
+                this.angle = Math.random() * Math.PI * 2;
+                this.orbitRadius = 5 + Math.random() * 15;
+                this.life = 1;
+                this.decay = 0.003 + Math.random() * 0.005;
+                this.hue = 40 + Math.random() * 20; // Golden hues
+            }
+            update() {
+                this.angle += 0.02 * this.speed;
+                this.x = this.originX + Math.cos(this.angle) * this.orbitRadius;
+                this.y = this.originY + Math.sin(this.angle) * this.orbitRadius - (1 - this.life) * 50;
+                this.life -= this.decay;
+                if (this.life <= 0) this.reset();
+            }
+            draw() {
+                divineCtx.beginPath();
+                divineCtx.arc(this.x, this.y, this.size * this.life, 0, Math.PI * 2);
+                divineCtx.fillStyle = `hsla(${this.hue}, 100%, 70%, ${this.life * energy})`;
+                divineCtx.fill();
+                
+                // Glow effect
+                divineCtx.beginPath();
+                divineCtx.arc(this.x, this.y, this.size * 2 * this.life, 0, Math.PI * 2);
+                divineCtx.fillStyle = `hsla(${this.hue}, 100%, 80%, ${this.life * energy * 0.3})`;
+                divineCtx.fill();
+            }
+        }
+
+        function startParticles() {
+            if(isParticleRunning) return;
+            isParticleRunning = true;
+            resizeParticles();
+            particles = [];
+            divineParticles = [];
+            for(let i=0; i<150; i++) particles.push(new Particle());
+            for(let i=0; i<60; i++) divineParticles.push(new DivineParticle());
+            animateParticles();
+        }
+
+        function pauseParticles() {
+            isParticleRunning = false;
+            cancelAnimationFrame(particleAnimId);
+        }
+
+        function animateParticles() {
+            if(!isParticleRunning) return;
+            
+            // Trail effect for main canvas
+            ctx.fillStyle = `rgba(5, 5, 5, ${0.15 + (1 - energy) * 0.1})`;
+            ctx.fillRect(0, 0, width, height);
+            
+            // Clear divine canvas
+            divineCtx.clearRect(0, 0, width, height);
+
+            // Energy Logic with smoother transitions
+            if (isPressed) {
+                if (energy < 1) energy += 0.008; // Slower build for emotional effect
+                instruction.style.opacity = 0;
+            } else {
+                if (energy > 0) energy -= 0.015; // Slower decay for graceful fade
+                if (energy < 0) energy = 0;
+                if (energy === 0) instruction.style.opacity = 1;
+            }
+
+            // Update Text Style
+            touchText.style.opacity = 0.2 + (energy * 0.8);
+            touchText.style.transform = `scale(${0.9 + (energy * 0.2)})`;
+            touchText.style.textShadow = `0 0 ${energy * 50}px rgba(79, 172, 254, 0.8)`;
+
+            // --- SHIVA BLESSING ANIMATION ---
+            const blessingThreshold = 0.3; // Start showing at 30% energy
+            
+            if (energy > blessingThreshold) {
+                const blessingIntensity = (energy - blessingThreshold) / (1 - blessingThreshold);
+                
+                // Fade in Shiva blessing
+                shivaBlessing.style.opacity = blessingIntensity;
+                shivaBlessing.style.transform = `translate(-50%, -50%) scale(${0.8 + blessingIntensity * 0.2})`;
+                
+                // Show blessing text at higher energy
+                if (energy > 0.6) {
+                    blessingText.classList.add('visible');
+                } else {
+                    blessingText.classList.remove('visible');
+                }
+                
+                // Draw divine particles
+                divineParticles.forEach(p => { p.update(); p.draw(); });
+                
+                // Add center glow on main canvas
+                const glowGradient = ctx.createRadialGradient(
+                    width/2, height/2, 0,
+                    width/2, height/2, 200 * blessingIntensity
+                );
+                glowGradient.addColorStop(0, `rgba(255, 215, 0, ${0.15 * blessingIntensity})`);
+                glowGradient.addColorStop(0.5, `rgba(255, 165, 0, ${0.08 * blessingIntensity})`);
+                glowGradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = glowGradient;
+                ctx.fillRect(0, 0, width, height);
+                
+            } else {
+                shivaBlessing.style.opacity = 0;
+                shivaBlessing.style.transform = `translate(-50%, -50%) scale(0.8)`;
+                blessingText.classList.remove('visible');
+            }
+
+            // Draw main particles
+            particles.forEach(p => { p.update(); p.draw(); });
+            
+            particleAnimId = requestAnimationFrame(animateParticles);
+        }
+
+        // Touch Events
+        const tSec = document.getElementById('touch-section');
+        const down = (e) => { e.preventDefault(); isPressed = true; };
+        const up = () => { isPressed = false; };
+        tSec.addEventListener('mousedown', down);
+        tSec.addEventListener('mouseup', up);
+        tSec.addEventListener('mouseleave', up);
+        tSec.addEventListener('touchstart', down, {passive: false});
+        tSec.addEventListener('touchend', up);
+
+
+        // --- MODULE 2: MAGIC (Three.js + MediaPipe) ---
+        let magicInit = false;
+        let isMagicRunning = false;
+        let scene, camera, renderer;
+        let groups = [];
+        let activeGesture = -1; // -1 = no hand detected
+        let hands, cameraFeed;
+
+        async function startMagic() {
+            if(isMagicRunning) return;
+            isMagicRunning = true;
+
+            if(!magicInit) {
+                initThree();
+                await initMediaPipe();
+                magicInit = true;
+            }
+            
+            if(cameraFeed) cameraFeed.start();
+            document.getElementById('webcam-feed').style.display = 'block';
+            animateMagic();
+        }
+
+        function pauseMagic() {
+            isMagicRunning = false;
+            // We don't stop camera stream completely to avoid permission flicker, just hide video
+            // document.getElementById('webcam-feed').style.display = 'none';
+        }
+
+        function initThree() {
+            const container = document.getElementById('three-container');
+            scene = new THREE.Scene();
+            // Fog for depth
+            scene.fog = new THREE.FogExp2(0x000000, 0.02);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            camera.position.z = 15;
+
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            // Lights
+            const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+            const point = new THREE.PointLight(0xffffff, 1);
+            point.position.set(10, 10, 10);
+            scene.add(ambient);
+            scene.add(point);
+
+            // -- Create Gesture Groups --
+            
+            // 0: Love Hearts (Fist) - Multiple animated hearts with particles
+            const g0 = new THREE.Group();
+            // Main big heart
+            const heartShape = new THREE.Shape();
+            const x=0, y=0;
+            heartShape.moveTo(x+5, y+5);
+            heartShape.bezierCurveTo(x+5, y+5, x+4, y, x, y);
+            heartShape.bezierCurveTo(x-6, y, x-6, y+7, x-6, y+7);
+            heartShape.bezierCurveTo(x-6, y+11, x-3, y+15.4, x+5, y+19);
+            heartShape.bezierCurveTo(x+12, y+15.4, x+16, y+11, x+16, y+7);
+            heartShape.bezierCurveTo(x+16, y+7, x+16, y, x+10, y);
+            heartShape.bezierCurveTo(x+7, y, x+5, y+5, x+5, y+5);
+            
+            const heartGeo = new THREE.ExtrudeGeometry(heartShape, {depth: 2, bevelEnabled: true, bevelSegments: 3, steps: 2, bevelSize: 1, bevelThickness: 1});
+            heartGeo.center();
+            const heartMat = new THREE.MeshPhongMaterial({color: 0xff1744, shininess: 150, emissive: 0x330000});
+            const mainHeart = new THREE.Mesh(heartGeo, heartMat);
+            mainHeart.rotation.x = Math.PI;
+            mainHeart.scale.set(0.8, 0.8, 0.8);
+            g0.add(mainHeart);
+            
+            // Surrounding mini hearts
+            const heartColors = [0xff4081, 0xff69b4, 0xe91e63, 0xf48fb1, 0xff80ab];
+            for(let i=0; i<12; i++) {
+                const miniHeartGeo = new THREE.ExtrudeGeometry(heartShape, {depth: 1, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.5, bevelThickness: 0.5});
+                miniHeartGeo.center();
+                const miniHeart = new THREE.Mesh(miniHeartGeo, new THREE.MeshPhongMaterial({color: heartColors[i%5], shininess: 100, emissive: 0x220000}));
+                miniHeart.rotation.x = Math.PI;
+                miniHeart.scale.set(0.15 + Math.random()*0.1, 0.15 + Math.random()*0.1, 0.15 + Math.random()*0.1);
+                const angle = (i/12) * Math.PI * 2;
+                const radius = 8 + Math.random()*4;
+                miniHeart.position.set(Math.cos(angle)*radius, Math.sin(angle)*radius, (Math.random()-0.5)*4);
+                miniHeart.userData = {angle: angle, radius: radius, speed: 0.02 + Math.random()*0.02, yOffset: Math.random()*Math.PI*2};
+                g0.add(miniHeart);
+            }
+            
+            // Heart particles (sparkles)
+            const sparkleGeo = new THREE.BufferGeometry();
+            const sparklePositions = [];
+            for(let i=0; i<100; i++) {
+                sparklePositions.push((Math.random()-0.5)*20, (Math.random()-0.5)*15, (Math.random()-0.5)*10);
+            }
+            sparkleGeo.setAttribute('position', new THREE.Float32BufferAttribute(sparklePositions, 3));
+            const sparkleMat = new THREE.PointsMaterial({color: 0xff69b4, size: 0.15, transparent: true, opacity: 0.8});
+            const sparkles = new THREE.Points(sparkleGeo, sparkleMat);
+            sparkles.userData = {type: 'sparkles'};
+            g0.add(sparkles);
+            groups[0] = g0;
+            scene.add(g0);
+
+            // 1: Bloom - Beautiful flower blooming animation
+            const g1 = new THREE.Group();
+            // Flower center
+            const centerGeo = new THREE.SphereGeometry(1.5, 32, 32);
+            const centerMat = new THREE.MeshPhongMaterial({color: 0xffd700, emissive: 0x553300, shininess: 150});
+            const flowerCenter = new THREE.Mesh(centerGeo, centerMat);
+            g1.add(flowerCenter);
+            
+            // Petals
+            const petalColors = [0xff69b4, 0xff1493, 0xff6b81, 0xf78fb3, 0xffb8b8];
+            const petalGeo = new THREE.SphereGeometry(1, 32, 16);
+            petalGeo.scale(0.5, 1.5, 0.3);
+            for(let ring=0; ring<3; ring++) {
+                const numPetals = 8 + ring*4;
+                const ringRadius = 2.5 + ring*2;
+                for(let i=0; i<numPetals; i++) {
+                    const petalMat = new THREE.MeshPhongMaterial({color: petalColors[(i+ring)%5], emissive: 0x220011, shininess: 80, transparent: true, opacity: 0.9});
+                    const petal = new THREE.Mesh(petalGeo.clone(), petalMat);
+                    const angle = (i/numPetals) * Math.PI * 2 + ring*0.2;
+                    petal.position.set(Math.cos(angle)*ringRadius, Math.sin(angle)*ringRadius, -ring*0.5);
+                    petal.rotation.z = angle + Math.PI/2;
+                    petal.userData = {originalAngle: angle, ring: ring, index: i};
+                    g1.add(petal);
+                }
+            }
+            
+            // Pollen particles
+            const pollenGeo = new THREE.BufferGeometry();
+            const pollenPos = [];
+            for(let i=0; i<80; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const r = Math.random() * 8;
+                pollenPos.push(Math.cos(angle)*r, Math.sin(angle)*r, (Math.random()-0.5)*6);
+            }
+            pollenGeo.setAttribute('position', new THREE.Float32BufferAttribute(pollenPos, 3));
+            const pollenMat = new THREE.PointsMaterial({color: 0xffff00, size: 0.2, transparent: true, opacity: 0.9});
+            const pollen = new THREE.Points(pollenGeo, pollenMat);
+            pollen.userData = {type: 'pollen'};
+            g1.add(pollen);
+            groups[1] = g1;
+            scene.add(g1);
+
+            // 2: Flowers Garden - Multiple beautiful flowers
+            const g2 = new THREE.Group();
+            const flowerTypes = [
+                {petals: 6, color: 0xff69b4, center: 0xffd700},
+                {petals: 8, color: 0x9b59b6, center: 0xf39c12},
+                {petals: 5, color: 0xe74c3c, center: 0xf1c40f},
+                {petals: 7, color: 0x3498db, center: 0xe67e22},
+                {petals: 6, color: 0x1abc9c, center: 0xd35400}
+            ];
+            for(let f=0; f<9; f++) {
+                const flower = new THREE.Group();
+                const type = flowerTypes[f%5];
+                
+                // Flower center
+                const fc = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshPhongMaterial({color: type.center, emissive: 0x332200}));
+                flower.add(fc);
+                
+                // Petals
+                for(let p=0; p<type.petals; p++) {
+                    const pGeo = new THREE.SphereGeometry(0.4, 16, 8);
+                    pGeo.scale(0.4, 1, 0.2);
+                    const pMat = new THREE.MeshPhongMaterial({color: type.color, emissive: 0x110011, transparent: true, opacity: 0.9});
+                    const petal = new THREE.Mesh(pGeo, pMat);
+                    const ang = (p/type.petals)*Math.PI*2;
+                    petal.position.set(Math.cos(ang)*1, Math.sin(ang)*1, 0);
+                    petal.rotation.z = ang + Math.PI/2;
+                    flower.add(petal);
+                }
+                
+                flower.position.set((Math.random()-0.5)*16, (Math.random()-0.5)*10, (Math.random()-0.5)*6);
+                flower.userData = {rotSpeed: 0.01 + Math.random()*0.02, floatSpeed: 0.5 + Math.random(), floatOffset: Math.random()*Math.PI*2};
+                g2.add(flower);
+            }
+            
+            // Butterflies
+            for(let b=0; b<5; b++) {
+                const butterfly = new THREE.Group();
+                const wingGeo = new THREE.CircleGeometry(0.8, 16);
+                const wingColors = [0xff69b4, 0x9b59b6, 0x3498db, 0xe74c3c, 0xf39c12];
+                const wingMat = new THREE.MeshBasicMaterial({color: wingColors[b], transparent: true, opacity: 0.8, side: THREE.DoubleSide});
+                const leftWing = new THREE.Mesh(wingGeo, wingMat);
+                leftWing.position.x = -0.5;
+                const rightWing = new THREE.Mesh(wingGeo, wingMat.clone());
+                rightWing.position.x = 0.5;
+                butterfly.add(leftWing);
+                butterfly.add(rightWing);
+                butterfly.position.set((Math.random()-0.5)*18, (Math.random()-0.5)*12, (Math.random()-0.5)*4);
+                butterfly.userData = {leftWing, rightWing, phase: Math.random()*Math.PI*2, speed: 2+Math.random()*2};
+                g2.add(butterfly);
+            }
+            groups[2] = g2;
+            scene.add(g2);
+            groups[2] = g2;
+            scene.add(g2);
+
+            // 3: Galaxy with Solar System
+            const g3 = new THREE.Group();
+            
+            // Sun (center of solar system)
+            const sunGeo = new THREE.SphereGeometry(2.5, 64, 64);
+            const sunMat = new THREE.MeshBasicMaterial({color: 0xffcc00});
+            const sun = new THREE.Mesh(sunGeo, sunMat);
+            // Sun glow
+            const sunGlow = new THREE.Mesh(
+                new THREE.SphereGeometry(3, 32, 32),
+                new THREE.MeshBasicMaterial({color: 0xffaa00, transparent: true, opacity: 0.3})
+            );
+            sun.add(sunGlow);
+            g3.add(sun);
+            
+            // Planets with orbits
+            const planets = [
+                {name: 'Mercury', radius: 0.4, distance: 5, color: 0x8c8c8c, speed: 0.04},
+                {name: 'Venus', radius: 0.6, distance: 7, color: 0xffa500, speed: 0.03},
+                {name: 'Earth', radius: 0.65, distance: 9, color: 0x4facfe, speed: 0.025, hasMoon: true},
+                {name: 'Mars', radius: 0.5, distance: 11, color: 0xff4500, speed: 0.02},
+                {name: 'Jupiter', radius: 1.2, distance: 14, color: 0xd4a574, speed: 0.012},
+                {name: 'Saturn', radius: 1, distance: 17, color: 0xf4d03f, speed: 0.008, hasRing: true}
+            ];
+            
+            planets.forEach((p, i) => {
+                // Orbit ring
+                const orbitGeo = new THREE.RingGeometry(p.distance-0.05, p.distance+0.05, 64);
+                const orbitMat = new THREE.MeshBasicMaterial({color: 0x333366, transparent: true, opacity: 0.3, side: THREE.DoubleSide});
+                const orbit = new THREE.Mesh(orbitGeo, orbitMat);
+                orbit.rotation.x = Math.PI/2;
+                g3.add(orbit);
+                
+                // Planet pivot
+                const pivot = new THREE.Group();
+                const planet = new THREE.Mesh(
+                    new THREE.SphereGeometry(p.radius, 32, 32),
+                    new THREE.MeshPhongMaterial({color: p.color, shininess: 30})
+                );
+                planet.position.x = p.distance;
+                pivot.add(planet);
+                
+                // Saturn's ring
+                if(p.hasRing) {
+                    const ringGeo = new THREE.RingGeometry(p.radius*1.4, p.radius*2.2, 32);
+                    const ringMat = new THREE.MeshBasicMaterial({color: 0xccaa77, transparent: true, opacity: 0.7, side: THREE.DoubleSide});
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.rotation.x = Math.PI/3;
+                    ring.position.x = p.distance;
+                    pivot.add(ring);
+                }
+                
+                // Earth's moon
+                if(p.hasMoon) {
+                    const moonPivot = new THREE.Group();
+                    moonPivot.position.x = p.distance;
+                    const moon = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.2, 16, 16),
+                        new THREE.MeshPhongMaterial({color: 0xcccccc})
+                    );
+                    moon.position.x = 1.2;
+                    moonPivot.add(moon);
+                    moonPivot.userData = {speed: 0.08};
+                    pivot.add(moonPivot);
+                }
+                
+                pivot.userData = {speed: p.speed, startAngle: Math.random()*Math.PI*2};
+                pivot.rotation.y = pivot.userData.startAngle;
+                g3.add(pivot);
+            });
+            
+            // Stars (galaxy background)
+            const starsGeo = new THREE.BufferGeometry();
+            const starsPos = [];
+            const starsColors = [];
+            for(let i=0; i<2000; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2*Math.random()-1);
+                const r = 25 + Math.random()*30;
+                starsPos.push(
+                    r * Math.sin(phi) * Math.cos(theta),
+                    r * Math.sin(phi) * Math.sin(theta),
+                    r * Math.cos(phi)
+                );
+                const starColor = new THREE.Color().setHSL(Math.random()*0.2+0.5, 0.5, 0.8+Math.random()*0.2);
+                starsColors.push(starColor.r, starColor.g, starColor.b);
+            }
+            starsGeo.setAttribute('position', new THREE.Float32BufferAttribute(starsPos, 3));
+            starsGeo.setAttribute('color', new THREE.Float32BufferAttribute(starsColors, 3));
+            const starsMat = new THREE.PointsMaterial({size: 0.15, vertexColors: true, transparent: true});
+            const stars = new THREE.Points(starsGeo, starsMat);
+            stars.userData = {type: 'galaxyStars'};
+            g3.add(stars);
+            
+            // Shooting stars
+            for(let i=0; i<3; i++) {
+                const shootingGeo = new THREE.BufferGeometry();
+                const shootingPos = [];
+                for(let j=0; j<20; j++) {
+                    shootingPos.push(-j*0.5, j*0.3, 0);
+                }
+                shootingGeo.setAttribute('position', new THREE.Float32BufferAttribute(shootingPos, 3));
+                const shootingMat = new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.8});
+                const shooting = new THREE.Line(shootingGeo, shootingMat);
+                shooting.position.set((Math.random()-0.5)*40, 15+Math.random()*10, (Math.random()-0.5)*20);
+                shooting.userData = {type: 'shooting', speed: 0.3+Math.random()*0.3};
+                g3.add(shooting);
+            }
+            
+            groups[3] = g3;
+            scene.add(g3);
+
+            // 4: Birthday Wish - Empty group, handled by overlay
+            const g4 = new THREE.Group();
+            
+            // Celebratory particles
+            const confettiGeo = new THREE.BufferGeometry();
+            const confettiPos = [];
+            const confettiColors = [];
+            const confettiVel = [];
+            for(let i=0; i<300; i++) {
+                confettiPos.push((Math.random()-0.5)*30, Math.random()*20-5, (Math.random()-0.5)*20);
+                const c = new THREE.Color().setHSL(Math.random(), 0.9, 0.6);
+                confettiColors.push(c.r, c.g, c.b);
+            }
+            confettiGeo.setAttribute('position', new THREE.Float32BufferAttribute(confettiPos, 3));
+            confettiGeo.setAttribute('color', new THREE.Float32BufferAttribute(confettiColors, 3));
+            const confettiMat = new THREE.PointsMaterial({size: 0.3, vertexColors: true, transparent: true, opacity: 0.9});
+            const confetti = new THREE.Points(confettiGeo, confettiMat);
+            confetti.userData = {type: 'confetti'};
+            g4.add(confetti);
+            
+            // Celebration text particles
+            const celebGeo = new THREE.BufferGeometry();
+            const celebPos = [];
+            for(let i=0; i<150; i++) {
+                const angle = Math.random()*Math.PI*2;
+                const r = 8 + Math.random()*8;
+                celebPos.push(Math.cos(angle)*r, (Math.random()-0.5)*12, Math.sin(angle)*r);
+            }
+            celebGeo.setAttribute('position', new THREE.Float32BufferAttribute(celebPos, 3));
+            const celebMat = new THREE.PointsMaterial({color: 0xffd700, size: 0.25, transparent: true, opacity: 0.8});
+            const celeb = new THREE.Points(celebGeo, celebMat);
+            celeb.userData = {type: 'celebration'};
+            g4.add(celeb);
+            
+            groups[4] = g4;
+            scene.add(g4);
+
+            // Initial Scale 0
+            groups.forEach(g => g.scale.set(0,0,0));
+        }
+
+        async function initMediaPipe() {
+            hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+            hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.7,
+                minTrackingConfidence: 0.7
+            });
+            hands.onResults(onResults);
+
+            const videoElement = document.getElementById('webcam-feed');
+            cameraFeed = new Camera(videoElement, {
+                onFrame: async () => { await hands.send({image: videoElement}); },
+                width: 640, height: 480
+            });
+        }
+
+        function onResults(results) {
+            document.getElementById('magic-loader').style.display = 'none';
+            document.getElementById('gesture-ui').style.opacity = 1;
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const lm = results.multiHandLandmarks[0];
+                let count = 0;
+                // Count extended fingers
+                if (lm[8].y < lm[6].y) count++;
+                if (lm[12].y < lm[10].y) count++;
+                if (lm[16].y < lm[14].y) count++;
+                if (lm[20].y < lm[18].y) count++;
+                if (lm[4].x < lm[3].x) count++; // Thumb (Simple check)
+                
+                if(count > 4) count = 4;
+                activeGesture = count;
+            } else {
+                activeGesture = -1; // No hand detected
+            }
+
+            // Update UI Hints
+            for(let i=0; i<=4; i++) {
+                const el = document.getElementById(`g-${i}`);
+                if(el) {
+                    if(i === activeGesture) el.classList.add('active');
+                    else el.classList.remove('active');
+                }
+            }
+
+            // Update Final Wish (4 fingers = birthday wish)
+            const wish = document.getElementById('final-wish-overlay');
+            if(activeGesture === 4) {
+                wish.classList.add('active');
+            } else {
+                wish.classList.remove('active');
+            }
+        }
+
+        function animateMagic() {
+            if(!isMagicRunning) return;
+            requestAnimationFrame(animateMagic);
+
+            const time = Date.now() * 0.001;
+
+            // Transition Scales
+            groups.forEach((g, i) => {
+                const target = (i === activeGesture) ? 1 : 0;
+                g.scale.x += (target - g.scale.x) * 0.08;
+                g.scale.y += (target - g.scale.y) * 0.08;
+                g.scale.z += (target - g.scale.z) * 0.08;
+                g.visible = g.scale.x > 0.01;
+            });
+
+            // 0: Love Hearts Animation
+            if(groups[0] && groups[0].visible) {
+                // Main heart pulsing
+                const mainHeart = groups[0].children[0];
+                const pulse = 1 + Math.sin(time*3)*0.15;
+                mainHeart.scale.set(0.8*pulse, 0.8*pulse, 0.8*pulse);
+                mainHeart.rotation.y = Math.sin(time*0.5)*0.3;
+                
+                // Mini hearts orbiting
+                groups[0].children.forEach((child, i) => {
+                    if(i > 0 && i <= 12) {
+                        const data = child.userData;
+                        if(data.angle !== undefined) {
+                            const newAngle = data.angle + time*data.speed;
+                            child.position.x = Math.cos(newAngle) * data.radius;
+                            child.position.y = Math.sin(newAngle) * data.radius + Math.sin(time*2 + data.yOffset)*1.5;
+                            child.rotation.z = Math.sin(time*3 + i)*0.5;
+                            const s = 0.15 + Math.sin(time*4 + i)*0.05;
+                            child.scale.set(s, s, s);
+                        }
+                    }
+                });
+                
+                // Sparkles animation
+                groups[0].children.forEach(child => {
+                    if(child.userData.type === 'sparkles') {
+                        child.rotation.y += 0.01;
+                        child.rotation.x = Math.sin(time*0.5)*0.2;
+                    }
+                });
+            }
+
+            // 1: Bloom Animation
+            if(groups[1] && groups[1].visible) {
+                // Flower center glow
+                const center = groups[1].children[0];
+                const glowScale = 1 + Math.sin(time*2)*0.2;
+                center.scale.set(glowScale, glowScale, glowScale);
+                
+                // Petals breathing
+                groups[1].children.forEach((child, i) => {
+                    if(i > 0 && child.userData.originalAngle !== undefined) {
+                        const breathe = 1 + Math.sin(time*2 + child.userData.index*0.3)*0.15;
+                        child.scale.set(breathe, breathe, breathe);
+                        // Gentle rotation
+                        const wobble = Math.sin(time*1.5 + child.userData.ring)*0.1;
+                        child.rotation.x = wobble;
+                    }
+                });
+                
+                // Pollen floating
+                groups[1].children.forEach(child => {
+                    if(child.userData.type === 'pollen') {
+                        child.rotation.z += 0.008;
+                        const positions = child.geometry.attributes.position.array;
+                        for(let i=1; i<positions.length; i+=3) {
+                            positions[i] += Math.sin(time*2 + i)*0.01;
+                        }
+                        child.geometry.attributes.position.needsUpdate = true;
+                    }
+                });
+                
+                groups[1].rotation.z = Math.sin(time*0.3)*0.1;
+            }
+
+            // 2: Flowers Garden Animation
+            if(groups[2] && groups[2].visible) {
+                groups[2].children.forEach(child => {
+                    if(child.userData.rotSpeed) {
+                        // Flowers rotating and floating
+                        child.rotation.z += child.userData.rotSpeed;
+                        child.position.y += Math.sin(time*child.userData.floatSpeed + child.userData.floatOffset)*0.02;
+                    }
+                    // Butterfly wing flapping
+                    if(child.userData.leftWing) {
+                        const flapAngle = Math.sin(time*child.userData.speed + child.userData.phase)*0.8;
+                        child.userData.leftWing.rotation.y = flapAngle;
+                        child.userData.rightWing.rotation.y = -flapAngle;
+                        // Butterfly movement
+                        child.position.x += Math.sin(time*0.5 + child.userData.phase)*0.03;
+                        child.position.y += Math.cos(time*0.7 + child.userData.phase)*0.02;
+                    }
+                });
+                groups[2].rotation.y += 0.002;
+            }
+
+            // 3: Galaxy with Solar System Animation
+            if(groups[3] && groups[3].visible) {
+                // Sun pulsing
+                const sunGlow = groups[3].children[0].children[0];
+                if(sunGlow) {
+                    const sunPulse = 1 + Math.sin(time*2)*0.1;
+                    sunGlow.scale.set(sunPulse, sunPulse, sunPulse);
+                }
+                
+                // Planets orbiting
+                groups[3].children.forEach((child, i) => {
+                    if(child.userData.speed) {
+                        child.rotation.y += child.userData.speed;
+                        // Moon rotation if exists
+                        child.children.forEach(subChild => {
+                            if(subChild.userData.speed) {
+                                subChild.rotation.y += subChild.userData.speed;
+                            }
+                        });
+                    }
+                });
+                
+                // Stars twinkling
+                groups[3].children.forEach(child => {
+                    if(child.userData.type === 'galaxyStars') {
+                        child.rotation.y += 0.0005;
+                        child.rotation.x += 0.0002;
+                    }
+                    // Shooting stars
+                    if(child.userData.type === 'shooting') {
+                        child.position.x += child.userData.speed;
+                        child.position.y -= child.userData.speed * 0.6;
+                        if(child.position.x > 25) {
+                            child.position.set((Math.random()-0.5)*40-20, 15+Math.random()*10, (Math.random()-0.5)*20);
+                        }
+                    }
+                });
+                
+                // Slow galaxy tilt
+                groups[3].rotation.x = Math.sin(time*0.2)*0.1 + 0.3;
+            }
+
+            // 4: Birthday Celebration Animation
+            if(groups[4] && groups[4].visible) {
+                groups[4].children.forEach(child => {
+                    // Confetti falling
+                    if(child.userData.type === 'confetti') {
+                        const positions = child.geometry.attributes.position.array;
+                        for(let i=0; i<positions.length; i+=3) {
+                            positions[i+1] -= 0.05; // Fall down
+                            positions[i] += Math.sin(time*2 + i)*0.02; // Sway
+                            if(positions[i+1] < -10) positions[i+1] = 15;
+                        }
+                        child.geometry.attributes.position.needsUpdate = true;
+                        child.rotation.y += 0.01;
+                    }
+                    // Celebration particles spinning
+                    if(child.userData.type === 'celebration') {
+                        child.rotation.y += 0.02;
+                        child.rotation.x = Math.sin(time)*0.2;
+                    }
+                });
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Resize 3D
+        window.addEventListener('resize', () => {
+            if(camera && renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+    </script>
+</body>
+</html>
